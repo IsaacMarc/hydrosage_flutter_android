@@ -9,12 +9,15 @@
       "dependencies": [
         "camera",
         "cupertino_icons",
+        "dio",
         "fl_chart",
         "flutter",
         "google_fonts",
         "http",
         "image_picker",
         "intl",
+        "mqtt_client",
+        "provider",
         "shared_preferences",
         "tflite_flutter"
       ],
@@ -116,6 +119,32 @@
       ]
     },
     {
+      "name": "mqtt_client",
+      "version": "10.14.0",
+      "dependencies": [
+        "characters",
+        "crypto",
+        "event_bus",
+        "meta",
+        "path",
+        "typed_data",
+        "web"
+      ]
+    },
+    {
+      "name": "dio",
+      "version": "5.11.1",
+      "dependencies": [
+        "async",
+        "collection",
+        "dio_web_adapter",
+        "http_parser",
+        "meta",
+        "mime",
+        "path"
+      ]
+    },
+    {
       "name": "http",
       "version": "1.6.0",
       "dependencies": [
@@ -123,6 +152,15 @@
         "http_parser",
         "meta",
         "web"
+      ]
+    },
+    {
+      "name": "provider",
+      "version": "6.1.6",
+      "dependencies": [
+        "collection",
+        "flutter",
+        "nested"
       ]
     },
     {
@@ -446,8 +484,45 @@
       ]
     },
     {
+      "name": "characters",
+      "version": "1.4.1",
+      "dependencies": []
+    },
+    {
       "name": "web",
       "version": "1.1.1",
+      "dependencies": []
+    },
+    {
+      "name": "crypto",
+      "version": "3.0.8",
+      "dependencies": []
+    },
+    {
+      "name": "event_bus",
+      "version": "2.0.1",
+      "dependencies": []
+    },
+    {
+      "name": "typed_data",
+      "version": "1.4.0",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
+      "name": "dio_web_adapter",
+      "version": "2.2.2",
+      "dependencies": [
+        "dio",
+        "http_parser",
+        "meta",
+        "web"
+      ]
+    },
+    {
+      "name": "mime",
+      "version": "2.1.0",
       "dependencies": []
     },
     {
@@ -469,6 +544,13 @@
       ]
     },
     {
+      "name": "nested",
+      "version": "1.0.0",
+      "dependencies": [
+        "flutter"
+      ]
+    },
+    {
       "name": "path_provider",
       "version": "2.1.6",
       "dependencies": [
@@ -481,11 +563,6 @@
       ]
     },
     {
-      "name": "crypto",
-      "version": "3.0.8",
-      "dependencies": []
-    },
-    {
       "name": "sky_engine",
       "version": "0.0.0",
       "dependencies": []
@@ -496,11 +573,6 @@
       "dependencies": [
         "collection"
       ]
-    },
-    {
-      "name": "characters",
-      "version": "1.4.1",
-      "dependencies": []
     },
     {
       "name": "leak_tracker_testing",
@@ -645,21 +717,9 @@
       ]
     },
     {
-      "name": "mime",
-      "version": "2.1.0",
-      "dependencies": []
-    },
-    {
       "name": "stream_transform",
       "version": "2.1.2",
       "dependencies": []
-    },
-    {
-      "name": "typed_data",
-      "version": "1.4.0",
-      "dependencies": [
-        "collection"
-      ]
     },
     {
       "name": "path_provider_foundation",

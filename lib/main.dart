@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'theme/botanical_theme.dart';
-import 'screens/diagnostics_screen.dart';
-import 'screens/forecasting_screen.dart';
-import 'screens/add_crop_forecast_screen.dart';
+import 'package:provider/provider.dart';
+import 'providers/controls_provider.dart';
+import 'providers/crop_provider.dart';
+import 'providers/diagnostics_provider.dart';
+import 'providers/telemetry_provider.dart';
+import 'providers/theme_provider.dart';
+import 'screens/almanac_screen.dart';
+import 'screens/crop_profiles_screen.dart';
+import 'screens/home_progression_screen.dart';
+import 'screens/plant_health_check_screen.dart';
+import 'screens/system_controls_screen.dart';
+import 'screens/tank_stats_screen.dart';
+import 'services/api_client.dart';
+import 'services/mqtt_service.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: BotanicalTheme.bgSurface,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
-  );
   runApp(const HydroSageApp());
 }
 
@@ -23,14 +25,33 @@ class HydroSageApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'HydroSage AI',
-      debugShowCheckedModeBanner: false,
-      theme: BotanicalTheme.themeData,
-      home: const MainNavigationShell(),
-      routes: {
-        '/add-crop': (context) => const AddCropForecastScreen(),
-      },
+    final apiClient = HydroSageApiClient();
+    final mqttService = MqttTelemetryService();
+
+    return MultiProvider(
+      providers: [
+        Provider<HydroSageApiClient>.value(value: apiClient),
+        ChangeNotifierProvider<MqttTelemetryService>.value(value: mqttService),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => CropProvider(apiClient: apiClient)),
+        ChangeNotifierProvider(create: (_) => TelemetryProvider(apiClient: apiClient)),
+        ChangeNotifierProvider(
+          create: (_) => ControlsProvider(apiClient: apiClient, mqttService: mqttService),
+        ),
+        ChangeNotifierProvider(create: (_) => DiagnosticsProvider(apiClient: apiClient)),
+      ],
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          return MaterialApp(
+            title: 'HydroSage',
+            debugShowCheckedModeBanner: false,
+            theme: HydroSageTheme.lightTheme,
+            darkTheme: HydroSageTheme.darkTheme,
+            themeMode: themeProvider.themeMode,
+            home: const MainNavigationShell(),
+          );
+        },
+      ),
     );
   }
 }
@@ -43,99 +64,104 @@ class MainNavigationShell extends StatefulWidget {
 }
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
-  int _currentIndex = 1; // Default to Forecasting or Diagnostics
+  int _currentIndex = 0;
 
-  final List<Widget> _screens = const [
-    DiagnosticsScreen(),
-    ForecastingScreen(),
-  ];
+  void _selectTab(int index) {
+    setState(() => _currentIndex = index);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final screens = [
+      HomeProgressionScreen(
+        onOpenHealthCheck: () => _selectTab(1),
+        onOpenTankStats: () => _selectTab(2),
+        onOpenForecastTab: () => _selectTab(4),
+      ),
+      PlantHealthCheckScreen(
+        onOpenControls: () => _selectTab(3),
+        onOpenForecastTab: () => _selectTab(4),
+      ),
+      TankStatsScreen(
+        onOpenForecastTab: () => _selectTab(4),
+      ),
+      SystemControlsScreen(
+        onOpenCropsTab: () => _selectTab(4),
+      ),
+      const CropProfilesScreen(),
+      AlmanacScreen(
+        onOpenForecastTab: () => _selectTab(4),
+      ),
+    ];
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: _screens,
+        children: screens,
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          height: 64,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          decoration: BoxDecoration(
-            color: BotanicalTheme.bgSurface.withValues(alpha: 0.95),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0A2E23).withValues(alpha: 0.06),
-                blurRadius: 16,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: BotanicalTheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(32),
-            ),
-            padding: const EdgeInsets.all(4),
-            child: Row(
-              children: [
-                _buildNavItem(
-                    0, Icons.favorite_border, Icons.favorite, 'Diagnostics'),
-                _buildNavItem(
-                    1, Icons.show_chart, Icons.ssid_chart, 'Forecasting'),
-              ],
-            ),
-          ),
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          indicatorColor: theme.colorScheme.primary,
+          iconTheme: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return IconThemeData(color: theme.colorScheme.onPrimary, size: 22);
+            }
+            return IconThemeData(
+              color: theme.textTheme.bodySmall?.color,
+              size: 21,
+            );
+          }),
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            return TextStyle(
+              fontSize: 10.5,
+              fontWeight: states.contains(WidgetState.selected)
+                  ? FontWeight.w800
+                  : FontWeight.w600,
+              color: states.contains(WidgetState.selected)
+                  ? theme.colorScheme.primary
+                  : theme.textTheme.bodySmall?.color,
+            );
+          }),
         ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(
-      int index, IconData outlineIcon, IconData filledIcon, String label) {
-    final isSelected = _currentIndex == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _currentIndex = index),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : [],
-          ),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                isSelected ? filledIcon : outlineIcon,
-                size: 19,
-                color: isSelected
-                    ? BotanicalTheme.primaryDark
-                    : BotanicalTheme.textMuted,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? BotanicalTheme.primaryDark
-                      : BotanicalTheme.textMuted,
-                ),
-              ),
-            ],
-          ),
+        child: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: _selectTab,
+          backgroundColor: theme.colorScheme.surface,
+          surfaceTintColor: Colors.transparent,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.spa_outlined),
+              selectedIcon: Icon(Icons.spa_rounded),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.document_scanner_outlined),
+              selectedIcon: Icon(Icons.document_scanner_rounded),
+              label: 'Health',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.analytics_outlined),
+              selectedIcon: Icon(Icons.analytics_rounded),
+              label: 'Tank',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.tune_outlined),
+              selectedIcon: Icon(Icons.tune_rounded),
+              label: 'Controls',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.auto_graph_outlined),
+              selectedIcon: Icon(Icons.auto_graph_rounded),
+              label: 'Forecast',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book_rounded),
+              label: 'Almanac',
+            ),
+          ],
         ),
       ),
     );

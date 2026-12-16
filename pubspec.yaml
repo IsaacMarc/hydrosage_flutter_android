@@ -11,7 +11,10 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   google_fonts: ^6.2.1
+  provider: ^6.1.2
   http: ^1.2.0
+  dio: ^5.7.0
+  mqtt_client: ^10.5.1
   fl_chart: ^0.68.0
   camera: ^0.10.6
   image_picker: ^1.1.2
